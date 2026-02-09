@@ -30,7 +30,7 @@ const features = [
 
 export function TrustSection() {
   return (
-    <section className="bg-background py-24">
+    <section className="bg-background pt-16 pb-16">
       <div className="mx-auto max-w-7xl px-6">
         <div className="mb-16 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">

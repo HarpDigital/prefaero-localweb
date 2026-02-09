@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { CalendarIcon, PlaneTakeoff, PlaneLanding, Users, Plus, Trash2 } from "lucide-react"
+import { CalendarIcon, PlaneTakeoff, PlaneLanding, Users, Plus, Trash2, Mail, User, Phone } from "lucide-react"
+import { format } from "date-fns"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,12 +14,19 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { Calendar } from "@/components/ui/calendar"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
 
 interface Leg {
   id: string
   from: string
   to: string
-  date: string
+  date: Date | undefined
   time: string
   passengers: string
 }
@@ -26,14 +34,18 @@ interface Leg {
 export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" }) {
   const [tripType, setTripType] = useState<"one-way" | "return" | "multi-leg">("one-way")
   const [legs, setLegs] = useState<Leg[]>([
-    { id: "1", from: "", to: "", date: "", time: "", passengers: "" },
+    { id: "1", from: "", to: "", date: undefined, time: "", passengers: "" },
   ])
   const [notes, setNotes] = useState("")
+  const [name, setName] = useState("")
+  const [phone, setPhone] = useState("")
+  const [email, setEmail] = useState("")
+  const [confirmEmail, setConfirmEmail] = useState("")
 
   const addLeg = () => {
     setLegs([
       ...legs,
-      { id: Date.now().toString(), from: "", to: "", date: "", time: "", passengers: "" },
+      { id: Date.now().toString(), from: "", to: "", date: undefined, time: "", passengers: "" },
     ])
   }
 
@@ -43,7 +55,7 @@ export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" })
     }
   }
 
-  const updateLeg = (id: string, field: keyof Leg, value: string) => {
+  const updateLeg = (id: string, field: keyof Leg, value: string | Date | undefined) => {
     setLegs(legs.map((l) => (l.id === id ? { ...l, [field]: value } : l)))
   }
 
@@ -53,51 +65,89 @@ export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" })
     <div
       className={
         isHero
-          ? "rounded-lg border border-border bg-card/95 p-6 shadow-xl backdrop-blur-md"
+          ? "rounded-lg bg-accent p-8"
           : "rounded-lg border border-border bg-card p-8"
       }
     >
       {isHero && (
-        <h2 className="mb-6 font-serif text-xl font-semibold text-card-foreground">
+        <h2 className="mb-6 font-serif text-2xl font-semibold text-accent-foreground text-center">
           Request a Charter Quote
         </h2>
       )}
 
       <div className="flex flex-col gap-6">
         {/* Trip Type */}
-        <div className="flex flex-col gap-2">
-          <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="flex flex-col gap-3">
+          <Label className={isHero ? "text-xs font-semibold uppercase tracking-wider text-accent-foreground/70" : "text-xs font-semibold uppercase tracking-wider text-muted-foreground"}>
             Trip Type
           </Label>
-          <Select
-            value={tripType}
-            onValueChange={(v) => {
-              setTripType(v as "one-way" | "return" | "multi-leg")
-              if (v === "one-way") setLegs([legs[0]])
-              if (v === "return" && legs.length < 2)
-                setLegs([
-                  legs[0],
-                  { id: "return", from: legs[0].to, to: legs[0].from, date: "", time: "", passengers: legs[0].passengers },
-                ])
-            }}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="one-way">One Way</SelectItem>
-              <SelectItem value="return">Return</SelectItem>
-              <SelectItem value="multi-leg">Multi-Leg</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTripType("one-way")
+                if (legs.length > 0) setLegs([legs[0]])
+              }}
+              className={`flex-1 min-w-[100px] rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
+                tripType === "one-way"
+                  ? isHero
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-primary text-primary-foreground"
+                  : isHero
+                  ? "bg-accent-foreground/10 text-accent-foreground hover:bg-accent-foreground/20"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              }`}
+            >
+              One Way
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTripType("return")
+                if (legs.length < 2)
+                  setLegs([
+                    legs[0],
+                    { id: "return", from: legs[0].to, to: legs[0].from, date: undefined, time: "", passengers: legs[0].passengers },
+                  ])
+              }}
+              className={`flex-1 min-w-[100px] rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
+                tripType === "return"
+                  ? isHero
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-primary text-primary-foreground"
+                  : isHero
+                  ? "bg-accent-foreground/10 text-accent-foreground hover:bg-accent-foreground/20"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              }`}
+            >
+              Return
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTripType("multi-leg")
+              }}
+              className={`flex-1 min-w-[100px] rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
+                tripType === "multi-leg"
+                  ? isHero
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-primary text-primary-foreground"
+                  : isHero
+                  ? "bg-accent-foreground/10 text-accent-foreground hover:bg-accent-foreground/20"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              }`}
+            >
+              Multi-Leg
+            </button>
+          </div>
         </div>
 
         {/* Legs */}
         {legs.map((leg, index) => (
-          <div key={leg.id} className="flex flex-col gap-4 rounded-md border border-border/50 bg-muted/30 p-4">
+          <div key={leg.id} className={`flex flex-col gap-4 rounded-md p-4 ${isHero ? "border border-accent-foreground/20 bg-accent-foreground/10" : "border border-border/50 bg-muted/30"}`}>
             {legs.length > 1 && (
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className={`text-xs font-semibold uppercase tracking-wider ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
                   Leg {index + 1}
                 </span>
                 {tripType === "multi-leg" && legs.length > 1 && (
@@ -113,9 +163,9 @@ export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" })
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
+              <div className="flex flex-col gap-1.5 md:col-span-2">
+                <Label className={`flex items-center gap-1.5 text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
                   <PlaneTakeoff className="h-3.5 w-3.5" /> From
                 </Label>
                 <Input
@@ -124,8 +174,8 @@ export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" })
                   onChange={(e) => updateLeg(leg.id, "from", e.target.value)}
                 />
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <div className="flex flex-col gap-1.5 md:col-span-2">
+                <Label className={`flex items-center gap-1.5 text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
                   <PlaneLanding className="h-3.5 w-3.5" /> To
                 </Label>
                 <Input
@@ -134,29 +184,8 @@ export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" })
                   onChange={(e) => updateLeg(leg.id, "to", e.target.value)}
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="flex flex-col gap-1.5">
-                <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <CalendarIcon className="h-3.5 w-3.5" /> Date
-                </Label>
-                <Input
-                  type="date"
-                  value={leg.date}
-                  onChange={(e) => updateLeg(leg.id, "date", e.target.value)}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label className="text-xs text-muted-foreground">Preferred Time</Label>
-                <Input
-                  type="time"
-                  value={leg.time}
-                  onChange={(e) => updateLeg(leg.id, "time", e.target.value)}
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Label className={`flex items-center gap-1.5 text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
                   <Users className="h-3.5 w-3.5" /> Passengers
                 </Label>
                 <Input
@@ -166,6 +195,45 @@ export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" })
                   placeholder="1"
                   value={leg.passengers}
                   onChange={(e) => updateLeg(leg.id, "passengers", e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <Label className={`flex items-center gap-1.5 text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
+                  <CalendarIcon className="h-3.5 w-3.5" /> Date
+                </Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "justify-start text-left font-normal",
+                        !leg.date && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {leg.date ? format(leg.date, "PPP") : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={leg.date}
+                      onSelect={(date) => updateLeg(leg.id, "date", date)}
+                      disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label className={`text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>Preferred Time</Label>
+                <Input
+                  type="time"
+                  value={leg.time}
+                  onChange={(e) => updateLeg(leg.id, "time", e.target.value)}
                 />
               </div>
             </div>
@@ -200,11 +268,75 @@ export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" })
           </div>
         )}
 
-        <Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-          Submit Enquiry
-        </Button>
+        {/* Contact Information */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label className={`flex items-center gap-1.5 text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
+              <User className="h-3.5 w-3.5" /> Full Name <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              type="text"
+              placeholder="e.g. John Smith"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label className={`flex items-center gap-1.5 text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
+              <Phone className="h-3.5 w-3.5" /> Telephone
+            </Label>
+            <Input
+              type="tel"
+              placeholder="e.g. +44 20 1234 5678"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </div>
+        </div>
 
-        <p className="text-center text-xs text-muted-foreground">
+        {/* Email Fields */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label className={`flex items-center gap-1.5 text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
+              <Mail className="h-3.5 w-3.5" /> Email Address <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              type="email"
+              placeholder="e.g. john@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label className={`flex items-center gap-1.5 text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
+              <Mail className="h-3.5 w-3.5" /> Confirm Email <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              type="email"
+              placeholder="Re-enter your email"
+              value={confirmEmail}
+              onChange={(e) => setConfirmEmail(e.target.value)}
+              required
+              className={confirmEmail && email !== confirmEmail ? "border-red-500" : ""}
+            />
+          </div>
+        </div>
+        {confirmEmail && email !== confirmEmail && (
+          <p className="text-xs text-red-500 -mt-2">Email addresses do not match</p>
+        )}
+
+        <div className="flex justify-center">
+          <Button 
+            className="w-1/2 bg-muted text-accent hover:bg-primary hover:text-primary-foreground transition-colors"
+            disabled={!name || !email || !confirmEmail || email !== confirmEmail}
+          >
+            Submit Enquiry
+          </Button>
+        </div>
+
+        <p className="text-center text-xs text-accent-foreground/70">
           Your enquiry will be sent to multiple vetted operators for competitive quotes.
         </p>
       </div>
