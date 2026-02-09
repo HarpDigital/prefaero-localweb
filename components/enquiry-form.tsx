@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { CalendarIcon, PlaneTakeoff, PlaneLanding, Users, Plus, Trash2, Mail, User, Phone } from "lucide-react"
 import { format } from "date-fns"
 import { Button } from "@/components/ui/button"
@@ -21,6 +21,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
+import { AirportInput } from "@/components/airport-input"
 
 interface Leg {
   id: string
@@ -56,7 +57,22 @@ export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" })
   }
 
   const updateLeg = (id: string, field: keyof Leg, value: string | Date | undefined) => {
-    setLegs(legs.map((l) => (l.id === id ? { ...l, [field]: value } : l)))
+    setLegs(prevLegs => {
+      const updatedLegs = prevLegs.map((l) => (l.id === id ? { ...l, [field]: value } : l))
+      
+      // Auto-populate next leg's departure with current leg's arrival
+      if (field === "to" && (tripType === "return" || tripType === "multi-leg")) {
+        const currentIndex = updatedLegs.findIndex(l => l.id === id)
+        if (currentIndex !== -1 && currentIndex < updatedLegs.length - 1) {
+          const nextLeg = updatedLegs[currentIndex + 1]
+          if (!nextLeg.from || nextLeg.from === "") {
+            updatedLegs[currentIndex + 1] = { ...nextLeg, from: value as string }
+          }
+        }
+      }
+      
+      return updatedLegs
+    })
   }
 
   const isHero = variant === "hero"
@@ -104,11 +120,17 @@ export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" })
               type="button"
               onClick={() => {
                 setTripType("return")
-                if (legs.length < 2)
-                  setLegs([
-                    legs[0],
-                    { id: "return", from: legs[0].to, to: legs[0].from, date: undefined, time: "", passengers: legs[0].passengers },
-                  ])
+                if (legs.length < 2) {
+                  const returnLeg = {
+                    id: "return",
+                    from: legs[0]?.to || "",
+                    to: legs[0]?.from || "",
+                    date: undefined,
+                    time: "",
+                    passengers: legs[0]?.passengers || ""
+                  }
+                  setLegs([legs[0], returnLeg])
+                }
               }}
               className={`flex-1 min-w-[100px] rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
                 tripType === "return"
@@ -168,20 +190,20 @@ export function EnquiryForm({ variant = "hero" }: { variant?: "hero" | "page" })
                 <Label className={`flex items-center gap-1.5 text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
                   <PlaneTakeoff className="h-3.5 w-3.5" /> From
                 </Label>
-                <Input
-                  placeholder="e.g. London Luton"
+                <AirportInput
+                  placeholder="e.g. London Luton (LTN / EGGW)"
                   value={leg.from}
-                  onChange={(e) => updateLeg(leg.id, "from", e.target.value)}
+                  onChange={(value) => updateLeg(leg.id, "from", value)}
                 />
               </div>
               <div className="flex flex-col gap-1.5 md:col-span-2">
                 <Label className={`flex items-center gap-1.5 text-xs ${isHero ? "text-accent-foreground/70" : "text-muted-foreground"}`}>
                   <PlaneLanding className="h-3.5 w-3.5" /> To
                 </Label>
-                <Input
-                  placeholder="e.g. Nice Cote d'Azur"
+                <AirportInput
+                  placeholder="e.g. Nice Côte d'Azur (NCE / LFMN)"
                   value={leg.to}
-                  onChange={(e) => updateLeg(leg.id, "to", e.target.value)}
+                  onChange={(value) => updateLeg(leg.id, "to", value)}
                 />
               </div>
               <div className="flex flex-col gap-1.5">
