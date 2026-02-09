@@ -42,7 +42,7 @@ export function SiteHeader() {
             </nav>
             {/* CTA Button */}
             <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90">
-              <Link href="/auth/register">Get a Quote</Link>
+              <Link href="/#quote-form">Get a Quote</Link>
             </Button>
           </div>
 
@@ -87,7 +87,7 @@ export function SiteHeader() {
             ))}
             <div className="mt-2 flex flex-col gap-3 border-t border-primary-foreground/10 pt-4">
               <Button asChild className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-                <Link href="/auth/register">Get a Quote</Link>
+                <Link href="/#quote-form">Get a Quote</Link>
               </Button>
               <div>
                 <p className="mb-2 text-xs font-medium text-primary-foreground/60">Login</p>

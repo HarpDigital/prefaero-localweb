@@ -156,7 +156,7 @@ export default function WhyDifferentPage() {
             Join PrefAero today and discover a better way to charter private jets.
           </p>
           <Button asChild size="lg" className="mt-8 bg-accent text-accent-foreground hover:bg-accent/90">
-            <Link href="/auth/register">Get Started</Link>
+            <Link href="/#quote-form">Get Started</Link>
           </Button>
         </div>
       </section>

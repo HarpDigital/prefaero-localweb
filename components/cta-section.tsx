@@ -31,7 +31,7 @@ export function CtaSection() {
             size="lg"
             className="bg-accent text-accent-foreground hover:bg-accent/90"
           >
-            <Link href="/auth/register">Request a Quote</Link>
+            <Link href="/#quote-form">Request a Quote</Link>
           </Button>
           <Button
             asChild

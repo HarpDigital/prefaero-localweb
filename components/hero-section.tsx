@@ -39,7 +39,7 @@ export function HeroSection() {
       </section>
 
       {/* Quote Form Section - Below Hero */}
-      <section className="relative w-full pt-8 pb-0">
+      <section id="quote-form" className="relative w-full pt-8 pb-0">
         <div className="mx-auto max-w-7xl px-6">
           <EnquiryForm variant="hero" />
         </div>

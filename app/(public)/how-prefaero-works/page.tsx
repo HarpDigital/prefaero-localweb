@@ -166,7 +166,7 @@ export default function HowItWorksPage() {
             Submit your first enquiry today and experience the PrefAero difference.
           </p>
           <Button asChild size="lg" className="mt-8 bg-accent text-accent-foreground hover:bg-accent/90">
-            <Link href="/auth/register">Request a Quote</Link>
+            <Link href="/#quote-form">Request a Quote</Link>
           </Button>
         </div>
       </section>
